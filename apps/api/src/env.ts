@@ -1,5 +1,10 @@
-import 'dotenv/config';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
 import { z } from 'zod';
+
+// Load the API-local env file even when the server is started from the
+// workspace root. Explicit process environment variables still take priority.
+dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)) });
 export const env = z
   .object({
     PORT: z.coerce.number().int().min(1).max(65535).default(3333),
