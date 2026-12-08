@@ -417,6 +417,8 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  overflow-y: auto;
 }
 .nav-item {
   display: flex;
@@ -2110,4 +2112,105 @@ tr:last-child td {
 ::selection {
   background: #bef264;
   color: #09090b;
+}
+.wellness-panel {
+  margin-block: 1rem;
+}
+.wellness-form,
+.wellness-panel article {
+  display: grid;
+  gap: 0.75rem;
+}
+.wellness-panel article {
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+}
+.wellness-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+.wellness-fields label,
+.wellness-form > label,
+.wellness-actions label {
+  display: grid;
+  gap: 0.35rem;
+}
+.wellness-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+  margin-block: 0.6rem;
+}
+.wellness-panel fieldset {
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.75rem;
+  min-width: 0;
+}
+.wellness-panel textarea {
+  min-height: 4rem;
+  resize: vertical;
+}
+.wellness-panel progress {
+  accent-color: var(--accent);
+  max-width: 100%;
+}
+.wellness-clock {
+  font-size: clamp(1.75rem, 8vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.wellness-table {
+  overflow-x: auto;
+}
+.wellness-table table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.wellness-table th,
+.wellness-table td {
+  padding: 0.55rem;
+  white-space: nowrap;
+}
+.mobile-more {
+  position: relative;
+}
+.mobile-more summary {
+  cursor: pointer;
+  list-style: none;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+  min-height: 42px;
+  align-content: center;
+}
+.mobile-more > div {
+  position: absolute;
+  bottom: calc(100% + 0.75rem);
+  right: 0;
+  min-width: 11rem;
+  background: var(--panel, var(--background));
+}
+.mobile-nav .mobile-more > div a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.wellness-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.wellness-panel .wellness-option input {
+  width: auto;
 }

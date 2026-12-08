@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { WellnessSummary } from '../components/wellness-summary';
 import {
   Activity,
   ArrowRight,
@@ -139,6 +140,7 @@ export function Dashboard() {
           <span className="hero-visual-label">FOCO DA SEMANA</span>
         </div>
       </section>
+      <WellnessSummary />
       <section className="stats-grid">
         {[
           {

@@ -134,6 +134,27 @@ test('cadastro, execução, persistência e histórico', async ({
     page.getByRole('heading', { name: 'Treino concluído.' }),
   ).toBeVisible();
   await expect(
+    page.getByRole('heading', {
+      name: 'Musculação concluída · Cardio pendente',
+    }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Fazer cardio mais tarde' }).click();
+  await expect(
+    page.getByText('Sessão disponível em Cardio, vinculada a este treino.'),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Iniciar cardio', exact: true }).click();
+  await expect(
+    page.getByRole('progressbar', { name: 'Progresso do cardio' }),
+  ).toBeVisible();
+  await page.goto(sessionUrl);
+  await page.getByRole('button', { name: 'Pular cardio hoje' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Musculação concluída · Cardio pulado' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Treino concluído.' }),
+  ).toBeVisible();
+  await expect(
     navigation.getByRole('link', { name: /^Iniciar/ }),
   ).toBeVisible();
   await expect(

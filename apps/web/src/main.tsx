@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Link } from 'react-router';
+import { BrowserRouter, Routes, Route, Link, Outlet } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AccountGate } from './app/context';
 import { LoginPage } from './pages/login';
@@ -14,6 +14,14 @@ import { SettingsPage } from './pages/settings';
 import { AuthCallback } from './pages/auth-callback';
 import './styles.css';
 const client = new QueryClient();
+const CardioPage = lazy(() =>
+  import('./pages/cardio').then(({ CardioPage }) => ({ default: CardioPage })),
+);
+const NutritionPage = lazy(() =>
+  import('./pages/nutrition').then(({ NutritionPage }) => ({
+    default: NutritionPage,
+  })),
+);
 const AnalyticsPage = lazy(() =>
   import('./pages/analytics').then((module) => ({
     default: module.AnalyticsPage,
@@ -55,6 +63,22 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                       }
                     />
                     <Route path="/configuracoes" element={<SettingsPage />} />
+                    <Route
+                      element={
+                        <Suspense
+                          fallback={<p role="status">Carregando página…</p>}
+                        >
+                          <Outlet />
+                        </Suspense>
+                      }
+                    >
+                      <Route path="/cardio" element={<CardioPage />} />
+                      <Route path="/alimentacao" element={<NutritionPage />} />
+                      <Route
+                        path="/hidratacao"
+                        element={<NutritionPage hydration />}
+                      />
+                    </Route>
                     <Route
                       path="*"
                       element={

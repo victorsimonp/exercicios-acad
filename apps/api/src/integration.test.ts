@@ -1,4 +1,5 @@
 import { beforeAll, afterAll, describe, expect, test, vi } from 'vitest';
+import { originalCardio, wellnessDate } from '@ht/shared/wellness';
 import type { VerifiedIdentity } from './modules/identity.js';
 const identities = vi.hoisted(() => new Map<string, VerifiedIdentity>());
 vi.mock('./modules/supabase.js', () => ({
@@ -158,7 +159,60 @@ describe.sequential('API com PostgreSQL real', () => {
           ).statusCode,
         ).toBe(200);
       }
+      const completion = await request(
+        'POST',
+        `${path}/complete`,
+        count === 3 ? { strengthDurationMinutes: 60 } : undefined,
+      );
+      expect(completion.statusCode).toBe(200);
+      expect(completion.json().strengthDurationMinutes).toBe(
+        count === 3 ? 60 : null,
+      );
+      const pending = (await request('GET', `${path}/cardio`)).json();
+      expect(pending).toMatchObject({
+        workoutId: session.id,
+        status: 'pending',
+        plan: originalCardio,
+      });
       expect((await request('POST', `${path}/complete`)).statusCode).toBe(200);
+      expect((await request('GET', `${path}/cardio`)).json().id).toBe(
+        pending.id,
+      );
+      expect(
+        (await request('GET', `${path}/cardio`, undefined, otherCookie)).json(),
+      ).toBeNull();
+      if (count === 1) {
+        expect(
+          (
+            await request('PATCH', `/cardio/sessions/${pending.id}`, {
+              status: 'skipped',
+            })
+          ).json().status,
+        ).toBe('skipped');
+      } else {
+        expect((await request('GET', '/cardio')).json().sessions).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({ id: pending.id, status: 'pending' }),
+          ]),
+        );
+        const actual = {
+          seconds: 1120,
+          speed: 4.5,
+          incline: 6,
+          distance: null,
+          heartRate: null,
+          effort: 7,
+          notes: '',
+        };
+        expect(
+          (
+            await request('PATCH', `/cardio/sessions/${pending.id}`, {
+              status: 'completed',
+              actual,
+            })
+          ).json().actual,
+        ).toEqual(actual);
+      }
       expect((await request('GET', path)).json().status).toBe('completed');
       expect((await request('GET', '/sessions/active')).json()?.id).not.toBe(
         session.id,
@@ -167,6 +221,201 @@ describe.sequential('API com PostgreSQL real', () => {
         (await request('DELETE', `${path}/sets/${exercise.sets[0].id}`))
           .statusCode,
       ).toBe(409);
+    }
+  }, 15000);
+  test('protocolos editáveis preservam a cópia das etapas na sessão', async () => {
+    const plan = { ...originalCardio, name: 'Personalizado' };
+    const protocol = (await request('POST', '/cardio/protocols', plan)).json();
+    expect(
+      (await request('POST', '/cardio/default', { id: protocol.id }))
+        .statusCode,
+    ).toBe(200);
+    const id = crypto.randomUUID();
+    const session = await request('POST', '/cardio/sessions', {
+      protocolId: null,
+      id,
+    });
+    expect(session.json().plan).toEqual(plan);
+    const steps = plan.steps.slice(1).reverse();
+    expect(
+      (
+        await request('PATCH', `/cardio/protocols/${protocol.id}`, {
+          ...plan,
+          steps,
+        })
+      ).json().plan.steps,
+    ).toEqual(steps);
+    expect(
+      (
+        await request('POST', '/cardio/sessions', { protocolId: null, id })
+      ).json().plan,
+    ).toEqual(plan);
+    expect((await request('GET', '/cardio')).json().defaultPlan.steps).toEqual(
+      steps,
+    );
+    expect(
+      (await request('POST', '/cardio/default', { id: null })).statusCode,
+    ).toBe(200);
+    expect((await request('GET', '/cardio')).json().defaultPlan).toEqual(
+      originalCardio,
+    );
+  });
+  test('refeições, hidratação, totais e regras de isolamento', async () => {
+    const date = wellnessDate();
+    const item = {
+      name: 'Arroz',
+      quantity: 100,
+      unit: 'g',
+      calories: 130,
+      protein_g: 2,
+      carbs_g: 28,
+      fat_g: null,
+      notes: '',
+      source: 'manual',
+    };
+    const meal = {
+      date,
+      time: '12:00',
+      name: 'Almoço',
+      description: '',
+      estimate: null,
+      items: [item, { ...item, name: 'Feijão' }],
+    };
+    const created = await request('POST', '/meals', meal);
+    expect(created.statusCode).toBe(200);
+    const id = created.json().id;
+    const edit = {
+      ...meal,
+      items: [{ ...item, calories: 125, quantity: 95, source: 'corrected' }],
+    };
+    expect((await request('PATCH', `/meals/${id}`, edit)).json().items).toEqual(
+      edit.items,
+    );
+    expect(
+      (await request('PATCH', `/meals/${id}`, edit, otherCookie)).statusCode,
+    ).toBe(404);
+    expect((await request('POST', '/water', { date, ml: -1 })).statusCode).toBe(
+      400,
+    );
+    const water = (await request('POST', '/water', { date, ml: 200 })).json();
+    expect(
+      (await request('PATCH', `/water/${water.id}`, { date, ml: 250 })).json()
+        .ml,
+    ).toBe(250);
+    expect(
+      (
+        await request('PATCH', '/wellness/settings', {
+          profile: { weight: 70 },
+          goals: { water: 500 },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const summary = (
+      await request('GET', `/wellness/summary?date=${date}`)
+    ).json();
+    expect(
+      summary.days.find((day: { date: string }) => day.date === date),
+    ).toMatchObject({ calories: 125, water: 250, incomplete: true });
+    const other = [...identities.values()][1];
+    expect(await asIdentity(other, (tx) => tx.waterIntake.findMany())).toEqual(
+      [],
+    );
+    expect(await asIdentity(other, (tx) => tx.meal.findMany())).toEqual([]);
+    await expect(
+      asIdentity(other, (tx) =>
+        tx.waterIntake.create({ data: { userId: users[0], ml: 1, date } }),
+      ),
+    ).rejects.toThrow();
+    expect(
+      (await request('DELETE', `/water/${water.id}`, undefined, otherCookie))
+        .statusCode,
+    ).toBe(404);
+    expect((await request('DELETE', `/meals/${id}`)).statusCode).toBe(204);
+    expect((await request('DELETE', `/water/${water.id}`)).statusCode).toBe(
+      204,
+    );
+    expect((await request('GET', `/wellness/log?date=${date}`)).json()).toEqual(
+      { meals: [], water: [] },
+    );
+  });
+  test('chave Groq é criptografada e consultas retornam somente status', async () => {
+    vi.stubEnv('GROQ_ENCRYPTION_KEY', '01'.repeat(32));
+    const secret = 'gsk_testFixture1234567890';
+    try {
+      expect(
+        (await request('PATCH', '/ai/groq', { key: secret })).json(),
+      ).toEqual({ configured: true });
+      expect((await request('GET', '/ai/groq')).json()).toEqual({
+        configured: true,
+      });
+      expect(
+        (await request('GET', '/ai/groq', undefined, otherCookie)).json(),
+      ).toEqual({ configured: false });
+      const row = await migrationDatabase.aIProviderSettings.findUniqueOrThrow({
+        where: { userId: users[0] },
+      });
+      expect(row.encryptedKey).not.toContain(secret);
+      const other = [...identities.values()][1];
+      expect(
+        await asIdentity(other, (tx) => tx.aIProviderSettings.findMany()),
+      ).toEqual([]);
+      const description = 'Dois ovos mexidos';
+      const fetch = vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                finish_reason: 'stop',
+                message: {
+                  content: JSON.stringify({
+                    foods: [
+                      {
+                        name: 'Ovos',
+                        quantity: 2,
+                        unit: 'unidade',
+                        calories: 140,
+                        protein_g: 12,
+                        carbs_g: 1,
+                        fat_g: 10,
+                      },
+                    ],
+                    confidence: 'medium',
+                    assumptions: ['Porção estimada'],
+                    estimated_total_calories: 140,
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+      vi.stubGlobal('fetch', fetch);
+      expect(
+        (await request('POST', '/ai/groq/analyze', { description })).json(),
+      ).toMatchObject({ estimated_total_calories: 140 });
+      expect(
+        await migrationDatabase.meal.count({ where: { userId: users[0] } }),
+      ).toBe(0);
+      fetch.mockResolvedValue(new Response('', { status: 429 }));
+      expect(
+        (await request('POST', '/ai/groq/analyze', { description })).statusCode,
+      ).toBe(422);
+      for (let i = 0; i < 6; i++)
+        expect(
+          (await request('POST', '/ai/groq/analyze', { description }))
+            .statusCode,
+        ).toBe(422);
+      expect(
+        (await request('POST', '/ai/groq/analyze', { description })).statusCode,
+      ).toBe(429);
+      expect(fetch).toHaveBeenCalledTimes(8);
+      expect((await request('DELETE', '/ai/groq')).json()).toEqual({
+        configured: false,
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
     }
   });
   test('RLS filtra uma consulta sem filtro de proprietário e bloqueia escrita cruzada', async () => {

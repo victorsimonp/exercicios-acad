@@ -1,4 +1,4 @@
-﻿# Hypertrophy Tracker
+# Hypertrophy Tracker
 
 Plataforma de treinamento com React/TypeScript, Fastify, Prisma e **PostgreSQL gerenciado pelo Supabase**. A autenticação utiliza Supabase Auth. O backend continua responsável por prescrição, sessões, progressão, métricas e auditoria.
 
@@ -213,5 +213,17 @@ Volume = carga normalizada × repetições de séries de trabalho concluídas. C
 ## Produção e limitação do catálogo
 
 O build gera `apps/web/dist` e `apps/api/dist`. Inicie a API compilada com `pnpm.cmd --filter @ht/api start`. Para hospedar, configure os ambientes do frontend/API, a CA, origem permitida e URLs do Supabase Auth; o frontend precisa de fallback para `index.html`. Nenhuma publicação na Vercel ou no Render foi realizada nesta migração.
+
+## Cardio, alimentação e hidratação
+
+Aplique as migrations Prisma antes de publicar a nova API. O cardio vinculado nasce como pendente quando a musculação é concluída. As etapas do plano, os itens da refeição e as hipóteses nutricionais ficam em documentos JSON validados pela API, dentro dos registros protegidos por RLS. Cada sessão de cardio guarda sua própria cópia do protocolo.
+
+Para habilitar chaves individuais da Groq, configure `GROQ_ENCRYPTION_KEY` como segredo no ambiente da API. Gere 32 bytes aleatórios em hexadecimal com `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` e guarde o valor em um gerenciador de segredos. Todos os processos da API precisam do mesmo valor. Se substituir esse segredo, os usuários terão de cadastrar suas chaves novamente. Use HTTPS para a API publicada. `GROQ_MODEL` é opcional e tem como padrão `openai/gpt-oss-20b`. A Groq recebe a descrição da refeição quando o usuário solicita a análise. A tabela TACO é usada para correspondências exatas de alimentos cobertos com peso em gramas ou quilogramas. Os demais itens apresentam estimativas da Groq, sujeitas à revisão do usuário. [Modelo Groq](https://console.groq.com/docs/model/openai/gpt-oss-20b) · [Tabela TACO](https://nepa.unicamp.br/tabela-brasileira-de-composicao-de-alimentos-4a-edicao/)
+
+Para musculação, o Dashboard usa 3,5 a 6 METs do Compendium e o peso do perfil. Quando existe uma duração informada no fechamento, ela tem prioridade sobre o intervalo entre início e conclusão. No cardio, a equação metabólica de caminhada em esteira da ACSM exige peso, duração, velocidade na faixa de caminhada e inclinação em porcentagem. Quando o ritmo varia, o uso de médias torna a estimativa mais aproximada. As estimativas são recalculadas com o peso atual do perfil. [Adult Compendium de 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10818145/) · [Equação metabólica da ACSM](https://pmc.ncbi.nlm.nih.gov/articles/PMC12419060/)
+
+### Render
+
+No plano gratuito, a suspensão ocorre após 15 minutos sem tráfego. O workspace recebe 750 horas de instância gratuitas por mês, compartilhadas entre os serviços. Excedentes de banda e build podem ser cobrados conforme as configurações de pagamento. Como a documentação oficial consultada não confirma autorização para manter o serviço ativo com pings, a janela das 17h30 às 20h de Brasília usa a mesma estratégia de cold start do restante do dia. O endpoint `/api/v1/health` responde assim que o Fastify escuta, e a abertura do app tenta novamente diante de HTTP 502, 503 ou 504. A opção oficial de instância sempre ativa começa em US$ 7 por mês para a instância de 512 MB, sem alteração no plano do projeto. [Limites do Render Free](https://render.com/docs/free) · [Política de uso do Render](https://render.com/acceptable-use) · [Instâncias sempre ativas](https://render.com/hosting/docker)
 
 O PDF “Protocolo de Treino — Victor Simon Paulo.pdf” continua indisponível. O catálogo inicial mantém somente os 32 exercícios fornecidos na solicitação, com os nomes preservados. A importação do catálogo completo aguarda esse documento.

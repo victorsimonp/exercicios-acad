@@ -15,6 +15,7 @@ import { sessionRoutes } from './modules/sessions.js';
 import { analyticsRoutes } from './modules/analytics.js';
 import { documentRoutes } from './modules/docs.js';
 import { scheduleRoutes } from './modules/schedules.js';
+import { wellnessRoutes } from './modules/wellness.js';
 import type { verifyAccessToken } from './modules/supabase.js';
 export function buildApp(
   origin: string,
@@ -22,13 +23,19 @@ export function buildApp(
   options: {
     verifyToken?: typeof verifyAccessToken;
     rateLimitMax?: number;
+    allowLocalViteOrigins?: boolean;
   } = {},
 ) {
   const app = Fastify({ logger });
+  const localViteOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+  const allowedOrigins =
+    options.allowLocalViteOrigins && localViteOrigins.includes(origin)
+      ? localViteOrigins
+      : [origin];
   // Zod validates every body in its handler. Do not let AJV coerce null numeric inputs to zero.
   app.setValidatorCompiler(() => (data) => ({ value: data }));
   app.register(cors, {
-    origin,
+    origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   });
@@ -36,15 +43,19 @@ export function buildApp(
   app.register(rateLimit, {
     max: options.rateLimitMax ?? 300,
     timeWindow: '1 minute',
-    errorResponseBuilder: () => ({
-      error: 'Muitas solicitações. Aguarde um pouco e tente novamente.',
-    }),
+    errorResponseBuilder: (_request, context) =>
+      Object.assign(
+        new Error('Muitas solicitações. Aguarde um pouco e tente novamente.'),
+        {
+          statusCode: context.statusCode,
+        },
+      ),
   });
   app.addHook('onRequest', async (request, reply) => {
     if (
       !['GET', 'HEAD', 'OPTIONS'].includes(request.method) &&
       request.headers.origin &&
-      request.headers.origin !== origin
+      !allowedOrigins.includes(request.headers.origin)
     ) {
       return reply.code(403).send({ error: 'Origem não permitida.' });
     }
@@ -83,6 +94,7 @@ export function buildApp(
       await sessionRoutes(protectedApp);
       await analyticsRoutes(protectedApp);
       await scheduleRoutes(protectedApp);
+      await wellnessRoutes(protectedApp);
     },
     { prefix: '/api/v1' },
   );
@@ -93,7 +105,14 @@ export function buildApp(
     reply.code(404).send({ error: 'Endereço não encontrado.' });
   });
   app.setErrorHandler((error, request, reply) => {
-    request.log.error(error);
+    if (request.routeOptions.url?.includes('/ai/groq')) {
+      request.log.warn(
+        { route: request.routeOptions.url },
+        'Falha na integração Groq',
+      );
+    } else {
+      request.log.error(error);
+    }
     if (error instanceof ZodError)
       return reply.code(400).send({
         error: error.issues

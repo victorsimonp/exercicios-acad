@@ -1,4 +1,4 @@
-import { database, asIdentity, closeDatabases } from './db.js';
+  import { database, asIdentity, closeDatabases } from './db.js';
 try {
   await database.$queryRaw`SELECT 1`;
   const count = await asIdentity(

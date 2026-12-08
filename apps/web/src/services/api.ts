@@ -16,6 +16,18 @@ export async function api<T>(
   body?: unknown,
   options: { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<T> {
+  if (path === '/ai/groq' && method === 'PATCH') {
+    const url = new URL(baseUrl, window.location.origin);
+    if (
+      url.protocol !== 'https:' &&
+      !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    ) {
+      throw new ApiError(
+        400,
+        'Use uma conexão HTTPS para cadastrar a chave Groq.',
+      );
+    }
+  }
   const controller = new AbortController();
   const signal = options.signal
     ? AbortSignal.any([options.signal, controller.signal])

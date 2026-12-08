@@ -133,7 +133,7 @@ test('sessão ausente apresenta login sem consultar a API', async () => {
 test.each([
   new ConnectionError('network'),
   new ConnectionError('timeout'),
-  new ApiError(503, 'Indisponível'),
+  new ApiError(500, 'Falha'),
 ])(
   'erro de conexão/servidor mantém o layout e permite recuperação: %s',
   async (error) => {
@@ -148,6 +148,20 @@ test.each([
     expect(await screen.findByText('Conta de Atleta')).toBeVisible();
   },
 );
+
+test('cold start com 503 repete somente a consulta de abertura afetada', async () => {
+  mocks.api.mockRejectedValueOnce(new ApiError(503, 'Inicializando'));
+  mount();
+  expect(
+    await screen.findByText('Conta de Atleta', {}, { timeout: 2500 }),
+  ).toBeVisible();
+  expect(
+    mocks.api.mock.calls.filter((call) => call[0] === '/auth/me'),
+  ).toHaveLength(2);
+  expect(
+    mocks.api.mock.calls.filter((call) => call[0] === '/programs'),
+  ).toHaveLength(1);
+});
 
 test('erro ao carregar programa pode ser recuperado sem repetir a consulta da conta', async () => {
   let failure = true;

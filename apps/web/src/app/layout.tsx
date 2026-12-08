@@ -12,6 +12,9 @@ import {
   LogOut,
   ChevronDown,
   ArrowUpRight,
+  Droplets,
+  Utensils,
+  Menu,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Program, User, Session } from '@ht/shared';
@@ -25,6 +28,9 @@ const links = [
   { path: '/historico', name: 'Histórico', icon: History },
   { path: '/evolucao', name: 'Evolução', icon: TrendingUp },
   { path: '/configuracoes', name: 'Configurações', icon: Settings },
+  { path: '/cardio', name: 'Cardio', icon: Activity },
+  { path: '/alimentacao', name: 'Alimentação', icon: Utensils },
+  { path: '/hidratacao', name: 'Hidratação', icon: Droplets },
 ];
 type ShellAccount = {
   user: User;
@@ -172,7 +178,7 @@ export function Layout({
         </footer>
       </div>
       <nav className="mobile-nav">
-        {[links[0], links[1], links[2], links[5], links[7]].map((l) => (
+        {[links[0], links[1], links[2], links[5]].map((l) => (
           <NavLink
             key={l.path}
             to={l.path === '/iniciar' ? startPath : l.path}
@@ -192,6 +198,31 @@ export function Layout({
             </span>
           </NavLink>
         ))}
+        <details className="mobile-more">
+          <summary>
+            <Menu size={20} />
+            <span>Mais</span>
+          </summary>
+          <div className="panel">
+            {links
+              .slice(3)
+              .filter((link) => link.path !== '/historico')
+              .map((link) => (
+                <NavLink
+                  key={link.path}
+                  to={link.path}
+                  onClick={(event) => {
+                    event.currentTarget
+                      .closest('details')
+                      ?.removeAttribute('open');
+                  }}
+                >
+                  <link.icon size={18} />
+                  {link.name}
+                </NavLink>
+              ))}
+          </div>
+        </details>
       </nav>
     </div>
   );

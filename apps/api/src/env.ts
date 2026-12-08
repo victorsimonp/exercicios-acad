@@ -9,6 +9,6 @@ export const env = z
     DIRECT_URL: z.string().min(1).optional(),
     SUPABASE_URL: z.url(),
     SUPABASE_PUBLISHABLE_KEY: z.string().min(20),
-    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(10),
   })
   .parse(process.env);

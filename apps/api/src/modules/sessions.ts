@@ -7,6 +7,7 @@ import { fail } from './auth.js';
 import { idParams, pagination, prescription, setSchema } from './schemas.js';
 import { availableExercise, ownedWorkout } from './programs.js';
 import { prescribedSets, progression } from './training.js';
+import { offerCardio } from './wellness.js';
 export const sessionInclude = {
   exercises: {
     orderBy: { order: 'asc' as const },
@@ -505,6 +506,11 @@ export async function sessionRoutes(app: FastifyInstance) {
   });
   app.post('/sessions/:id/complete', async (req) => {
     const { id } = idParams.parse(req.params);
+    const { strengthDurationMinutes } = z
+      .object({
+        strengthDurationMinutes: z.number().int().min(1).max(1440).optional(),
+      })
+      .parse(req.body ?? {});
     await ownedSession(id, req.userId);
     await prisma.$transaction(async (tx) => {
       await lock(tx, id);
@@ -528,11 +534,13 @@ export async function sessionRoutes(app: FastifyInstance) {
           400,
           'Registre carga (zero é permitido), repetições e RIR e conclua pelo menos uma série de trabalho. Aguarde o salvamento antes de finalizar.',
         );
+      const completedAt = new Date();
       await tx.workoutSession.update({
         where: { id },
         data: {
           status: 'completed',
-          completedAt: new Date(),
+          completedAt,
+          strengthDurationMinutes,
           restEndsAt: null,
         },
       });
@@ -541,6 +549,7 @@ export async function sessionRoutes(app: FastifyInstance) {
         data: { status: 'completed' },
       });
       await updateRecommendations(tx, id, req.userId);
+      await offerCardio(tx, req.userId, id, completedAt);
     });
     return ownedSession(id, req.userId);
   });

@@ -10,6 +10,7 @@ import type {
 } from '@ht/shared';
 import { Check, Clock, Pause, Pencil, Play, Plus, Trophy } from 'lucide-react';
 import { api } from '../services/api';
+import { WorkoutCardio } from '../components/workout-cardio';
 import { useTraining } from '../app/context';
 import {
   basisLabel,
@@ -49,6 +50,7 @@ export function SessionPage() {
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<ExerciseSet | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [duration, setDuration] = useState('');
   const [edit, setEdit] = useState<SessionExercise | null>(null);
   const [skip, setSkip] = useState<string | null>(null);
   const query = useQuery({
@@ -72,7 +74,12 @@ export function SessionPage() {
     onSuccess: () => query.refetch(),
   });
   const complete = useMutation({
-    mutationFn: () => api<SessionType>(`/sessions/${id}/complete`, 'POST'),
+    mutationFn: () =>
+      api<SessionType>(
+        `/sessions/${id}/complete`,
+        'POST',
+        duration ? { strengthDurationMinutes: Number(duration) } : undefined,
+      ),
     onSuccess: async () => {
       setConfirm(false);
       await refresh();
@@ -169,6 +176,7 @@ export function SessionPage() {
       <ErrorMessage
         error={update.error ?? complete.error ?? add.error ?? remove.error}
       />
+      {completed && <WorkoutCardio workoutId={s.id} />}
       {completed ? (
         <div className="notice">
           Você está visualizando o histórico. Correções nos resultados são
@@ -402,6 +410,17 @@ export function SessionPage() {
             As séries registradas serão salvas no histórico. Séries não
             concluídas ficam identificadas e impedem sugestões de aumento.
           </p>
+          <label>
+            Duração efetiva da musculação (min, opcional)
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              step={1}
+              value={duration}
+              onChange={(event) => setDuration(event.target.value)}
+            />
+          </label>
           <ErrorMessage error={complete.error} />
           <div className="modal-actions">
             <button onClick={() => setConfirm(false)}>
@@ -409,7 +428,14 @@ export function SessionPage() {
             </button>
             <button
               className="primary"
-              disabled={complete.isPending || dirty.size > 0}
+              disabled={
+                complete.isPending ||
+                dirty.size > 0 ||
+                (!!duration &&
+                  (!Number.isInteger(Number(duration)) ||
+                    Number(duration) < 1 ||
+                    Number(duration) > 1440))
+              }
               onClick={() => complete.mutate()}
             >
               Concluir e salvar

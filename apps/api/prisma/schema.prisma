@@ -20,6 +20,12 @@ model User {
   settings Json @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  cardioProtocols CardioProtocol[]
+  cardioSessions CardioSession[]
+  meals Meal[]
+  waterIntakes WaterIntake[]
+  physicalProfile PhysicalProfile?
+  aiProvider AIProviderSettings?
   tokens AuthSession[]
   programs TrainingProgram[]
   exercises Exercise[]
@@ -143,6 +149,7 @@ model WorkoutExercise {
   @@index([exerciseId])
 }
 model WorkoutSession {
+  cardio CardioSession?
   id String @id @default(cuid())
   userId String
   user User @relation(fields: [userId], references: [id])
@@ -156,6 +163,7 @@ model WorkoutSession {
   scheduledDate DateTime @default(now())
   startedAt DateTime @default(now())
   completedAt DateTime?
+  strengthDurationMinutes Int?
   status String @default("active")
   notes String @default("")
   nameSnapshot String
@@ -261,4 +269,61 @@ model ExerciseChangeLog {
   after Json
   changedAt DateTime @default(now())
   @@index([userId, resourceId, changedAt])
+}
+
+model CardioProtocol {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Json
+  isDefault Boolean @default(false)
+  @@index([userId])
+}
+
+model CardioSession {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutId String? @unique
+  workout WorkoutSession? @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  date String
+  status String @default("pending")
+  plan Json
+  actual Json?
+  @@index([userId, date])
+}
+
+model Meal {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date String
+  time String
+  name String
+  description String
+  items Json
+  estimate Json?
+  @@index([userId, date])
+}
+
+model WaterIntake {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date String
+  ml Int
+  @@index([userId, date])
+}
+
+model PhysicalProfile {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profile Json @default("{}")
+  goals Json @default("{}")
+}
+
+model AIProviderSettings {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  encryptedKey String
 }

@@ -4,6 +4,7 @@ import { ExternalLink, Save } from 'lucide-react';
 import { useTraining } from '../app/context';
 import { api } from '../services/api';
 import { ErrorMessage, PageTitle } from '../components/common';
+import { WellnessSettings } from '../components/wellness-settings';
 export function SettingsPage() {
   const { user, refresh, logout } = useTraining();
   const [name, setName] = useState(user.name);
@@ -105,6 +106,7 @@ export function SettingsPage() {
           </button>
         </section>
       </form>
+      <WellnessSettings />
       <section className="panel settings-panel">
         <h2>Sua conta</h2>
         <a

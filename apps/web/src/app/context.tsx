@@ -13,6 +13,13 @@ import { useAccountSession } from './use-account-session';
 import { Layout } from './layout';
 import { DashboardLoading } from '../components/dashboard-loading';
 import { StartupStatus } from '../components/startup-status';
+function retryStartup(failures: number, error: Error) {
+  return (
+    failures < 2 &&
+    error instanceof ApiError &&
+    [502, 503, 504].includes(error.status)
+  );
+}
 type Context = {
   user: User;
   activeSession?: Session | null;
@@ -44,7 +51,8 @@ export function AccountGate({
     queryKey: ['me', auth.subject],
     queryFn: ({ signal }) =>
       api<User>('/auth/me', 'GET', undefined, { signal }),
-    retry: false,
+    retry: retryStartup,
+    retryDelay: (attempt) => 500 * (attempt + 1),
     enabled: signedIn,
   });
   const programs = useQuery({
@@ -52,7 +60,8 @@ export function AccountGate({
     queryFn: ({ signal }) =>
       api<Program[]>('/programs', 'GET', undefined, { signal }),
     enabled: signedIn && !!user.data,
-    retry: false,
+    retry: retryStartup,
+    retryDelay: (attempt) => 500 * (attempt + 1),
   });
   const activeSession = useQuery({
     queryKey: ['active-session', user.data?.id],
