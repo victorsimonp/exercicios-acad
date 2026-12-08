@@ -1,0 +1,1 @@
+ALTER TABLE "TrainingProgram" ADD COLUMN "currentWeek" INTEGER NOT NULL DEFAULT 1;

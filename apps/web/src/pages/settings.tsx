@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, Save } from 'lucide-react';
 import { useTraining } from '../app/context';
 import { api } from '../services/api';
 import { ErrorMessage, PageTitle } from '../components/common';
 import { WellnessSettings } from '../components/wellness-settings';
 export function SettingsPage() {
-  const { user, refresh, logout } = useTraining();
+  const { user, refresh, logout, program, weekNumber, setWeekNumber } = useTraining();
+  const cache = useQueryClient();
   const [name, setName] = useState(user.name);
   const [settings, setSettings] = useState({
     theme: user.settings.theme ?? 'dark',
@@ -18,6 +19,14 @@ export function SettingsPage() {
     onSuccess: refresh,
   });
   const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3333';
+  const resetWeek = useMutation({
+    mutationFn: () => api(`/periodization/${program!.id}/reset`, 'POST'),
+    onSuccess: async () => {
+      setWeekNumber(1);
+      await refresh();
+      await cache.invalidateQueries({ queryKey: ['programs'] });
+    },
+  });
   return (
     <>
       <PageTitle
@@ -107,6 +116,27 @@ export function SettingsPage() {
         </section>
       </form>
       <WellnessSettings />
+      {program && (
+        <section className="panel settings-panel">
+          <h2>Periodização e semanas de treino</h2>
+          <p className="muted">
+            Semana atual: {weekNumber} de {program.totalWeeks}. Reiniciar
+            altera somente sua posição no ciclo; cargas e histórico permanecem.
+          </p>
+          <ErrorMessage error={resetWeek.error} />
+          {resetWeek.isSuccess && (
+            <p className="accent" role="status">Ciclo reiniciado na semana 1.</p>
+          )}
+          <button
+            disabled={resetWeek.isPending || weekNumber === 1}
+            onClick={() => {
+              if (window.confirm('Reiniciar para a semana 1? Somente a posição no ciclo será alterada. Cargas, sessões e histórico serão preservados.')) resetWeek.mutate();
+            }}
+          >
+            <Save size={17} /> Reiniciar progressão das semanas
+          </button>
+        </section>
+      )}
       <section className="panel settings-panel">
         <h2>Sua conta</h2>
         <a

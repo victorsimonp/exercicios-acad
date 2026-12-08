@@ -125,13 +125,18 @@ certs/supabase-ca.crt               CA pública oficial do PostgreSQL
 Prisma foi mantido. As migrations anteriores continuam intactas; as novas adicionam identidade, políticas RLS, grants e índices. O histórico do Prisma remoto foi alinhado às migrations aplicadas pelo MCP, com seus checksums.
 
 ```powershell
-pnpm.cmd --filter @ht/api exec prisma migrate status
-pnpm.cmd --filter @ht/api exec prisma migrate deploy
+pnpm.cmd db:migrate
 pnpm.cmd db:generate
 pnpm.cmd db:seed
 ```
 
-`migrate deploy` utiliza `DIRECT_URL`. **Não use `migrate dev`, `db push`, reset ou comandos de limpeza no projeto remoto.** Desenvolva e teste novas migrations no PostgreSQL local, revise o SQL e só então aplique na nuvem. O seed é idempotente, não preenche cargas e não sobrescreve exercícios existentes. Em um ambiente já importado, não é necessário executá-lo para iniciar a API. O catálogo é uma etapa administrativa, não uma escrita privilegiada a cada inicialização do servidor.
+O comando centralizado carrega `apps/api/.env` (ou `.env` na raiz, se o primeiro não existir), usa `DIRECT_URL`, verifica o histórico com `prisma migrate status` e aplica somente migrations pendentes com `prisma migrate deploy`. Para banco local, `localhost`/`127.0.0.1` identifica desenvolvimento automaticamente. Para banco remoto, defina `MIGRATION_ENV=development`, `staging` ou `production` em `apps/api/.env`; no terminal interativo, se estiver ausente, o script perguntará qual ambiente deseja usar. O script mostra o projeto e pede confirmação digitando `apply <project-ref>` antes de alterar o schema; em CI, configure `MIGRATION_CONFIRM` com esse mesmo valor e `MIGRATION_ENV`. Nunca coloque a senha diretamente no comando ou em arquivos versionados.
+
+Use `pnpm.cmd db:migrate --check` para verificar o destino e detectar migrations pendentes sem aplicar alterações.
+
+Para outro arquivo de ambiente: `node scripts/db-migrate.mjs --env-file apps/api/.env.staging`. Adicione migrations novas pelo fluxo de desenvolvimento local, revise os SQLs e versione o diretório criado em `apps/api/prisma/migrations`. Por exemplo: `pnpm.cmd --filter @ht/api exec prisma migrate dev --name nome_da_migration`. Depois, `pnpm.cmd db:migrate` aplica as pendentes no destino configurado. Para verificar o histórico sem aplicar nada, rode `pnpm.cmd --filter @ht/api exec prisma migrate status` no diretório `apps/api`.
+
+O comando de deploy não usa `migrate dev`, `db push`, reset nem comandos de limpeza. Desenvolva e teste novas migrations no PostgreSQL local, revise o SQL e só então aplique no projeto remoto. O seed é idempotente, não preenche cargas e não sobrescreve exercícios existentes. Em um ambiente já importado, não é necessário executá-lo para iniciar a API. O catálogo é uma etapa administrativa, não uma escrita privilegiada a cada inicialização do servidor.
 
 Em novas instalações Supabase, os papéis de conexão precisam ser provisionados antes das migrations. Gere senhas aleatórias e armazene-as no ambiente; nunca reutilize uma credencial de cliente como credencial administrativa. As configurações de Auth e as tabelas do schema `auth` continuam sob gestão do Supabase.
 

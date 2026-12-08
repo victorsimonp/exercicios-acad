@@ -178,6 +178,9 @@
 * {
   box-sizing: border-box;
 }
+img, video, canvas, svg { max-width: 100%; }
+main, section, article, form, fieldset, .panel, .content { min-width: 0; }
+h1, h2, h3, p, strong, small, label { overflow-wrap: break-word; }
 body {
   margin: 0;
   min-width: 320px;
@@ -2210,6 +2213,48 @@ tr:last-child td {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+.cardio-runner { gap: 1rem; }
+.cardio-runner-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+.cardio-runner-header .eyebrow { display:flex; align-items:center; gap:.5rem; }
+.cardio-runner-header h2 { font-size:clamp(1.2rem, 2vw, 1.65rem); margin:.65rem 0 .25rem; }
+.cardio-clock { min-width:10rem; text-align:right; display:grid; gap:.15rem; }
+.cardio-clock > span, .cardio-metrics > div > small { color:var(--muted); font-size:.65rem; letter-spacing:.1em; }
+.cardio-clock .wellness-clock { margin:0; color:var(--accent); }
+.cardio-clock > small { color:var(--muted); }
+.cardio-runner progress { width:100%; height:.7rem; }
+.cardio-summary { display:flex; align-items:center; gap:1rem; color:var(--muted); font-size:.8rem; }
+.cardio-summary span:first-child { display:flex; align-items:center; gap:.4rem; }
+.cardio-summary strong { margin-left:auto; color:var(--accent); font-size:1.15rem; }
+.cardio-active-step { padding:clamp(1rem, 3vw, 1.6rem); border:1px solid #c3ee8045; background:linear-gradient(125deg,#c3ee8012,transparent 70%); border-radius:var(--radius); display:flex; align-items:center; justify-content:space-between; gap:1.25rem; }
+.cardio-active-copy h3 { font-size:clamp(1.2rem, 3vw, 1.8rem); margin:.65rem 0 .25rem; }
+.cardio-active-copy > p { color:var(--muted); }
+.cardio-metrics { display:grid; grid-template-columns:repeat(3,minmax(6rem,1fr)); gap:.65rem; }
+.cardio-metrics > div { display:grid; gap:.35rem; padding:.8rem; border:1px solid var(--border); background:var(--panel); border-radius:.7rem; min-width:0; }
+.cardio-metrics svg { color:var(--accent); width:17px; }
+.cardio-metrics strong { font-size:clamp(.9rem, 2vw, 1.2rem); font-variant-numeric:tabular-nums; }
+.cardio-timeline { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.65rem; }
+.cardio-timeline article { display:flex; align-items:flex-start; gap:.7rem; padding:.85rem; border:1px solid var(--border); border-radius:.7rem; background:var(--background); }
+.cardio-timeline article.current { border-color:var(--accent); background:#c3ee800d; }
+.cardio-timeline article.completed .timeline-marker { color:var(--accent); background:#c3ee8018; }
+.timeline-marker { width:1.8rem; height:1.8rem; display:grid; place-items:center; flex:none; border-radius:50%; border:1px solid var(--border); color:var(--muted); font-size:.65rem; }
+.cardio-timeline article > div { min-width:0; }
+.cardio-timeline article small { display:block; color:var(--muted); font-size:.6rem; letter-spacing:.08em; margin-bottom:.2rem; }
+.cardio-timeline article strong { font-size:.85rem; }
+.cardio-timeline article p { color:var(--muted); font-size:.72rem; }
+@media(max-width:760px) {
+  .cardio-runner-header, .cardio-active-step { align-items:stretch; flex-direction:column; }
+  .cardio-clock { text-align:left; }
+  .cardio-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .cardio-metrics > div { padding:.65rem .5rem; }
+}
+@media(max-width:380px) {
+  .content { padding-inline:12px; }
+  .panel { padding:15px; }
+  .cardio-metrics { gap:.35rem; }
+  .cardio-metrics > div { padding:.55rem .4rem; }
+  .cardio-metrics strong { font-size:.78rem; }
+  .topbar { padding-inline:12px; }
 }
 .wellness-panel .wellness-option input {
   width: auto;

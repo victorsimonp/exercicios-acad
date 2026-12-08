@@ -157,14 +157,29 @@ export async function programRoutes(app: FastifyInstance) {
   app.get('/periodization/:programId/current', async (req) => {
     const { programId } = z.object({ programId: z.string() }).parse(req.params);
     const p = await ownedProgram(programId, req.userId);
-    const weekNumber = Math.max(
-      1,
-      Math.min(
-        p.totalWeeks,
-        Math.floor((Date.now() - p.startDate.getTime()) / 604800000) + 1,
-      ),
-    );
+    const weekNumber = Math.min(p.totalWeeks, Math.max(1, p.currentWeek));
     return p.weeks.find((w) => w.weekNumber === weekNumber);
+  });
+  app.post('/periodization/:programId/reset', async (req) => {
+    const { programId } = z.object({ programId: z.string() }).parse(req.params);
+    const p = await ownedProgram(programId, req.userId);
+    return prisma.trainingProgram.update({
+      where: { id: p.id },
+      data: { currentWeek: 1 },
+      include: programInclude,
+    });
+  });
+  app.patch('/periodization/:programId/current', async (req) => {
+    const { programId } = z.object({ programId: z.string() }).parse(req.params);
+    const p = await ownedProgram(programId, req.userId);
+    const { weekNumber } = z
+      .object({ weekNumber: z.number().int().min(1).max(p.totalWeeks) })
+      .parse(req.body);
+    return prisma.trainingProgram.update({
+      where: { id: p.id },
+      data: { currentWeek: weekNumber },
+      include: programInclude,
+    });
   });
   app.patch('/periodization/:programId', async (req) => {
     const { programId } = z.object({ programId: z.string() }).parse(req.params);

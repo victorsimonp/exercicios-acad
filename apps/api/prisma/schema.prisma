@@ -93,6 +93,7 @@ model TrainingProgram {
   name String
   description String @default("")
   totalWeeks Int @default(8)
+  currentWeek Int @default(1)
   startDate DateTime
   status String @default("active")
   createdAt DateTime @default(now())

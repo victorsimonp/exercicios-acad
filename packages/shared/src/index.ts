@@ -72,6 +72,7 @@ export type Program = {
   name: string;
   description: string;
   totalWeeks: number;
+  currentWeek: number;
   startDate: string;
   status: string;
   weeks: Week[];

@@ -17,7 +17,7 @@
     "db:up": "docker compose up -d --wait",
     "db:stop": "docker compose stop",
     "db:generate": "pnpm --filter @ht/api db:generate",
-    "db:migrate": "pnpm --filter @ht/api db:migrate",
+    "db:migrate": "node scripts/db-migrate.mjs",
     "db:check": "pnpm --filter @ht/api db:check",
     "db:seed": "pnpm --filter @ht/api db:seed"
   },

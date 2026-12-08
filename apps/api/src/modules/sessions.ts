@@ -535,6 +535,10 @@ export async function sessionRoutes(app: FastifyInstance) {
           'Registre carga (zero é permitido), repetições e RIR e conclua pelo menos uma série de trabalho. Aguarde o salvamento antes de finalizar.',
         );
       const completedAt = new Date();
+      const program = await tx.trainingProgram.findUniqueOrThrow({
+        where: { id: s.programId },
+        select: { totalWeeks: true },
+      });
       await tx.workoutSession.update({
         where: { id },
         data: {
@@ -544,6 +548,12 @@ export async function sessionRoutes(app: FastifyInstance) {
           restEndsAt: null,
         },
       });
+      if (s.weekNumberSnapshot === program.totalWeeks) {
+        await tx.trainingProgram.updateMany({
+          where: { id: s.programId, userId: req.userId },
+          data: { currentWeek: 1 },
+        });
+      }
       await tx.workoutSchedule.updateMany({
         where: { sessionId: id, userId: req.userId },
         data: { status: 'completed' },

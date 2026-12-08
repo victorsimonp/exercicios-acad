@@ -81,21 +81,19 @@ export function AccountGate({
     programs.data?.find(
       (p) => p.id === selectedProgram && p.status === 'active',
     ) ?? programs.data?.find((p) => p.status === 'active');
-  const current = program
-    ? Math.max(
-        1,
-        Math.min(
-          program.totalWeeks,
-          Math.floor(
-            (Date.now() - new Date(program.startDate).getTime()) / 604800000,
-          ) + 1,
-        ),
-      )
-    : 1;
   const weekNumber = Math.min(
     program?.totalWeeks ?? 8,
-    selectedWeek ?? current,
+    selectedWeek ?? program?.currentWeek ?? 1,
   );
+  const chooseWeek = (nextWeek: number) => {
+    setWeekNumber(nextWeek);
+    if (program)
+      void api(`/periodization/${program.id}/current`, 'PATCH', {
+        weekNumber: nextWeek,
+      }).then(() =>
+        client.invalidateQueries({ queryKey: ['programs', auth.subject] }),
+      );
+  };
   useEffect(() => {
     document.documentElement.dataset.theme =
       user.data?.settings.theme ?? 'dark';
@@ -141,7 +139,7 @@ export function AccountGate({
               user: user.data,
               program,
               weekNumber,
-              setWeekNumber,
+              setWeekNumber: chooseWeek,
               logout,
               activeSession: activeSession.data,
             }
@@ -164,7 +162,7 @@ export function AccountGate({
                 setWeekNumber(null);
               },
               weekNumber,
-              setWeekNumber,
+              setWeekNumber: chooseWeek,
               refresh: async () => {
                 await client.invalidateQueries();
               },

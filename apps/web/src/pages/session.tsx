@@ -46,7 +46,7 @@ function LastPerformance({
 }
 export function SessionPage() {
   const { id } = useParams();
-  const { refresh } = useTraining();
+  const { refresh, program, setWeekNumber } = useTraining();
   const [dirty, setDirty] = useState<Set<string>>(new Set());
   const [removing, setRemoving] = useState<ExerciseSet | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -80,8 +80,10 @@ export function SessionPage() {
         'POST',
         duration ? { strengthDurationMinutes: Number(duration) } : undefined,
       ),
-    onSuccess: async () => {
+    onSuccess: async (completedSession) => {
       setConfirm(false);
+      if (completedSession.weekNumberSnapshot === program?.totalWeeks)
+        setWeekNumber(1);
       await refresh();
     },
   });

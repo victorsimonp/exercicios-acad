@@ -10,6 +10,7 @@ import {
   type CardioPlan,
   type CardioSession,
 } from '@ht/shared/wellness';
+import { Activity, Check, Clock3, Gauge, Mountain, Play, Pause } from 'lucide-react';
 import { ErrorMessage, PageTitle } from '../components/common';
 import { api } from '../services/api';
 
@@ -55,7 +56,9 @@ function CardioRunner({
   const cue = finished ? plan.steps.length : index;
   const lastCue = useRef(cue);
   const step = plan.steps[index];
-  const next = plan.steps[index + 1];
+  const elapsedBefore = plan.steps.slice(0, index).reduce((sum, item) => sum + item.seconds, 0);
+  const stepElapsed = Math.max(0, seconds - elapsedBefore);
+  const stepRemaining = Math.max(0, step.seconds - stepElapsed);
   useEffect(() => {
     if (clock.startedAt === null || finished) return;
     const timer = window.setInterval(() => setNow(Date.now()), 250);
@@ -104,34 +107,24 @@ function CardioRunner({
     onSuccess: onDone,
   });
   return (
-    <section className="panel wellness-panel">
-      <h2>{plan.name}</h2>
-      <p className="muted">
-        Ajuste o equipamento manualmente conforme cada etapa.
-      </p>
-      <p className="wellness-clock">
-        {formatTime(seconds)} / {formatTime(limit)}
-      </p>
+    <section className="panel wellness-panel cardio-runner">
+      <header className="cardio-runner-header">
+        <div><span className="eyebrow"><Activity size={14}/> SESSÃO EM ANDAMENTO</span><h2>{plan.name}</h2><p className="muted">Ajuste a esteira conforme o intervalo atual.</p></div>
+        <div className="cardio-clock"><span>CRONÔMETRO</span><strong className="wellness-clock">{formatTime(seconds)}</strong><small>de {formatTime(limit)}</small></div>
+      </header>
       <progress aria-label="Progresso do cardio" max={limit} value={seconds} />
-      <p>Restam {formatTime(limit - seconds)}</p>
+      <div className="cardio-summary"><span><Clock3 size={16}/> {formatTime(limit-seconds)} restantes</span><span>Etapa {index + 1} de {plan.steps.length}</span><strong>{Math.round(seconds/limit*100)}%</strong></div>
       {finished && (
         <p role="status">
           Tempo planejado concluído. Finalize para registrar a sessão.
         </p>
       )}
-      <div aria-live="polite">
-        <strong>
-          Etapa {index + 1} de {plan.steps.length} · {step.label}
-        </strong>
-        <p>
-          Inclinação {step.incline} ({unitLabel[plan.inclineUnit]}) ·{' '}
-          {step.minSpeed}–{step.maxSpeed} km/h
-        </p>
-        <p>
-          {next
-            ? `Próxima etapa · Inclinação ${next.incline} · ${next.minSpeed}–${next.maxSpeed} km/h`
-            : 'Última etapa'}
-        </p>
+      <div className="cardio-active-step" aria-live="polite">
+        <div className="cardio-active-copy"><span className="pill">INTERVALO ATUAL</span><h3>{step.label}</h3><p>{formatTime(stepRemaining)} restantes nesta etapa</p></div>
+        <div className="cardio-metrics"><div><Clock3/><small>DURAÇÃO</small><strong>{formatTime(step.seconds)}</strong></div><div><Mountain/><small>INCLINAÇÃO</small><strong>{step.incline}{unitLabel[plan.inclineUnit]}</strong></div><div><Gauge/><small>VELOCIDADE</small><strong>{step.minSpeed}–{step.maxSpeed}<small> km/h</small></strong></div></div>
+      </div>
+      <div className="cardio-timeline" aria-label="Etapas do protocolo">
+        {plan.steps.map((item, i) => <article key={`${i}-${item.label}`} className={i < index ? 'completed' : i === index ? 'current' : ''}><span className="timeline-marker">{i < index ? <Check size={14}/> : String(i+1).padStart(2,'0')}</span><div><small>{i < index ? 'CONCLUÍDA' : i === index ? 'AGORA' : `PRÓXIMA · ${formatTime(item.seconds)}`}</small><strong>{item.label}</strong><p>{item.incline}{unitLabel[plan.inclineUnit]} · {item.minSpeed}–{item.maxSpeed} km/h</p></div></article>)}
       </div>
       {typeof AudioContext !== 'undefined' && !actual && (
         <label className="wellness-option">
@@ -168,7 +161,7 @@ function CardioRunner({
                 setClock((value) => ({ ...value, startedAt: at }));
               }}
             >
-              {clock.accumulated ? 'Continuar' : 'Iniciar'}
+              {clock.accumulated ? <><Play size={16}/>Continuar</> : <><Play size={16}/>Iniciar cardio</>}
             </button>
           ) : (
             <button
@@ -176,7 +169,7 @@ function CardioRunner({
               disabled={seconds >= limit}
               onClick={pause}
             >
-              Pausar
+              <><Pause size={16}/>Pausar</>
             </button>
           )}
           <button
